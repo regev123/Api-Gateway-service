@@ -24,6 +24,7 @@ import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.web.server.ServerWebExchange;
 import reactor.core.publisher.Flux;
+import reactor.core.publisher.Mono;
 import reactor.test.StepVerifier;
 
 class GatewayErrorResponseWriterTest {
@@ -174,6 +175,31 @@ class GatewayErrorResponseWriterTest {
                         .build());
 
         assertThat(GatewayErrorResponseWriter.resolveCorrelationId(exchange)).isNull();
+    }
+
+    @Test
+    void fallbackWriteFailurePropagatesError() throws Exception {
+        ObjectMapper failingMapper = mock(ObjectMapper.class);
+        when(failingMapper.writeValueAsBytes(any())).thenThrow(new RuntimeException("serialize boom"));
+        GatewayErrorResponseWriter failingWriter = new GatewayErrorResponseWriter(failingMapper);
+
+        ServerHttpResponse response = mock(ServerHttpResponse.class);
+        when(response.isCommitted()).thenReturn(false);
+        HttpHeaders headers = new HttpHeaders();
+        when(response.getHeaders()).thenReturn(headers);
+        when(response.bufferFactory()).thenReturn(new DefaultDataBufferFactory());
+        when(response.writeWith(any())).thenReturn(Mono.error(new RuntimeException("fallback boom")));
+
+        ServerWebExchange exchange = mock(ServerWebExchange.class);
+        when(exchange.getResponse()).thenReturn(response);
+        when(exchange.getRequest()).thenReturn(MockServerHttpRequest.get("/api/example/resource").build());
+
+        StepVerifier.create(failingWriter.write(
+                        exchange,
+                        ResolvedError.of(HttpStatus.BAD_GATEWAY, "BAD_GATEWAY", "Request could not be completed")))
+                .expectErrorMatches(error -> error instanceof RuntimeException
+                        && "fallback boom".equals(error.getMessage()))
+                .verify();
     }
 
     private static MockServerWebExchange exchangeWithCorrelation(String correlationId) {

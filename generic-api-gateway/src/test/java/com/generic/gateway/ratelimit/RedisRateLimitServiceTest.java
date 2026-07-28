@@ -66,6 +66,19 @@ class RedisRateLimitServiceTest {
     }
 
     @Test
+    void allowsRequestWhenRateLimitDisabled() {
+        rateLimit.setEnabled(false);
+        GatewayProperties.Limit limit = new GatewayProperties.Limit(1, Duration.ofMinutes(1));
+
+        StepVerifier.create(service.allow("anonymous:1.2.3.4", limit))
+                .assertNext(decision -> {
+                    assertThat(decision.allowed()).isTrue();
+                    assertThat(decision.retryAfterSeconds()).isZero();
+                })
+                .verifyComplete();
+    }
+
+    @Test
     void runtimeRedisFailureWithFailOpenAllowsRequest() {
         rateLimit.setFailClosed(false);
         GatewayProperties.Limit limit = new GatewayProperties.Limit(2, Duration.ofMinutes(1));

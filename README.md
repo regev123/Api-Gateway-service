@@ -31,6 +31,29 @@ The runnable module lives in [`generic-api-gateway/`](generic-api-gateway/).
 
 - JDK 17+
 - Maven 3.9+ (or use the included wrapper in `generic-api-gateway/`)
+- Docker (optional, for local dependencies or full containerized stack)
+
+### Docker scripts
+
+Like the auth-service repo, helper scripts live in [`scripts/`](scripts/):
+
+| Script | Purpose |
+|--------|---------|
+| `scripts/dev-up.ps1` / `dev-up.sh` | Start Redis + WireMock stub (default) |
+| `scripts/dev-up.ps1 -Auth` / `dev-up.sh --auth` | Also start auth-service container |
+| `scripts/dev-up.ps1 -App` / `dev-up.sh --app` | Full stack: gateway + auth + dependencies |
+| `scripts/dev-down.ps1` / `dev-down.sh` | Stop compose services |
+| `scripts/test.ps1` / `test.sh` | Run `./mvnw clean verify` |
+
+```powershell
+# Dependencies only (run gateway on host with examples/application-local.yml)
+.\scripts\dev-up.ps1
+
+# Full stack in Docker (set AUTH_SERVICE_IMAGE if not using the compose default)
+.\scripts\dev-up.ps1 -App
+```
+
+Docker files: [`generic-api-gateway/Dockerfile`](generic-api-gateway/Dockerfile), [`generic-api-gateway/docker-compose.yml`](generic-api-gateway/docker-compose.yml).
 
 ### Run locally
 
@@ -92,13 +115,26 @@ Public auth endpoints (`/api/v1/auth/login`, `/register`, `/refresh`, etc.) are 
 
 ## CI
 
-GitHub Actions runs `./mvnw clean verify` on push and pull request. Workflow: [`.github/workflows/ci.yml`](generic-api-gateway/.github/workflows/ci.yml).
+GitHub Actions runs a full `./mvnw clean verify` on every push and pull request to `main`/`master`, including a **100% line coverage** gate via JaCoCo.
+
+Workflow: [`.github/workflows/ci.yml`](.github/workflows/ci.yml)
+
+```text
+checkout → JDK 17 → docker info → mvnw clean verify
+```
+
+To run the same checks locally:
+
+```powershell
+.\scripts\test.ps1
+```
 
 ## Project layout
 
 ```
 Api-Gateway-service/
 ├── README.md
+├── scripts/               # dev-up, dev-down, test (PowerShell + bash)
 └── generic-api-gateway/
     ├── pom.xml
     ├── examples/          # Sample application.yml files

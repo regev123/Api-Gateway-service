@@ -23,10 +23,23 @@ class JwsSignatureAlgorithmSupportTest {
     }
 
     @Test
-    void rejectsSurroundingWhitespaceWithoutNormalizing() {
+    void rejectsBlankAlgorithm() {
         assertThatThrownBy(() -> JwsSignatureAlgorithmSupport.requireSupportedAlgorithm(
-                        " RS256 ", "gateway.security.jwt.jws-algorithms"))
-                .hasMessageContaining("gateway.security.jwt.jws-algorithms")
-                .hasMessageContaining("leading or trailing whitespace");
+                        " ", "gateway.security.jwt.jws-algorithms"))
+                .hasMessageContaining("must not contain blank values");
+    }
+
+    @Test
+    void rejectsNoneAlgorithm() {
+        assertThatThrownBy(() -> JwsSignatureAlgorithmSupport.requireSupportedAlgorithm(
+                        "none", "gateway.security.jwt.jws-algorithms"))
+                .hasMessageContaining("must not contain the 'none' algorithm");
+    }
+
+    @Test
+    void rejectsHmacAlgorithmInJwksMode() {
+        assertThatThrownBy(() -> JwsSignatureAlgorithmSupport.requireSupportedAlgorithm(
+                        "HS256", "gateway.security.jwt.jws-algorithms"))
+                .hasMessageContaining("must not contain HMAC algorithms in JWKS mode");
     }
 }

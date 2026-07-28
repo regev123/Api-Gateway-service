@@ -52,6 +52,14 @@ class ClientIpResolverTest {
         assertThat(resolver.resolve(exchange)).isEqualTo("10.0.0.5");
     }
 
+    @Test
+    void resolvesUnknownWhenRemoteAddressMissing() {
+        MockServerWebExchange exchange = MockServerWebExchange.from(MockServerHttpRequest.get("/api/example").build());
+
+        assertThat(resolver.resolve(exchange)).isEqualTo("unknown");
+        assertThat(resolver.isTrustedProxyRequest(exchange)).isFalse();
+    }
+
     private static MockServerWebExchange exchange(String remoteIp, String forwardedFor) {
         MockServerHttpRequest request = MockServerHttpRequest.get("/api/example")
                 .remoteAddress(new InetSocketAddress(remoteIp, 443))

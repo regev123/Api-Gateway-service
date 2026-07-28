@@ -66,4 +66,29 @@ class TrustedRequestSchemeResolverTest {
 
         assertThat(resolver.isSecure(exchange)).isFalse();
     }
+
+    @Test
+    void trustedForwardedHttpIsNotSecure() {
+        gatewayProperties.getTrustedProxy().setTrustedCidrs(List.of("127.0.0.1"));
+        resolver = new TrustedRequestSchemeResolver(new ClientIpResolver(gatewayProperties));
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/example/resource")
+                        .header("X-Forwarded-Proto", "http")
+                        .remoteAddress(new InetSocketAddress("127.0.0.1", 54321))
+                        .build());
+
+        assertThat(resolver.isSecure(exchange)).isFalse();
+    }
+
+    @Test
+    void trustedProxyWithoutForwardedProtoIsNotSecure() {
+        gatewayProperties.getTrustedProxy().setTrustedCidrs(List.of("127.0.0.1"));
+        resolver = new TrustedRequestSchemeResolver(new ClientIpResolver(gatewayProperties));
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/example/resource")
+                        .remoteAddress(new InetSocketAddress("127.0.0.1", 54321))
+                        .build());
+
+        assertThat(resolver.isSecure(exchange)).isFalse();
+    }
 }

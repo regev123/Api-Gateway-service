@@ -25,6 +25,18 @@ import reactor.test.StepVerifier;
 class ResilienceGatewayFilterTest {
 
     @Test
+    void bypassesFilterWhenRouteAttributeMissing() {
+        GatewayProperties properties = baseProperties();
+        ResilienceGatewayFilter filter =
+                new ResilienceGatewayFilter(properties, new RetryGatewayFilterFactory());
+        MockServerWebExchange exchange = MockServerWebExchange.from(
+                MockServerHttpRequest.get("/api/example/test").build());
+
+        StepVerifier.create(filter.filter(exchange, serverWebExchange -> Mono.empty()))
+                .verifyComplete();
+    }
+
+    @Test
     void retriesSafeMethodsOnly() {
         GatewayProperties properties = baseProperties();
         ResilienceGatewayFilter filter =

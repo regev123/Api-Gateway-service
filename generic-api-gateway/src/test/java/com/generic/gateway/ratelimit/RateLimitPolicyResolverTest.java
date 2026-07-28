@@ -12,10 +12,12 @@ import java.util.Set;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.mock.http.server.reactive.MockServerHttpRequest;
 import org.springframework.mock.web.server.MockServerWebExchange;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.web.server.ServerWebExchange;
 
 class RateLimitPolicyResolverTest {
 
@@ -107,6 +109,35 @@ class RateLimitPolicyResolverTest {
 
         assertThat(target.key()).isEqualTo("anonymous:9.9.9.9");
         assertThat(target.limit().getRequests()).isEqualTo(60);
+    }
+
+    @Test
+    void skipsRouteMatchingWhenHttpMethodMissing() {
+        when(clientIpResolver.resolve(org.mockito.ArgumentMatchers.any())).thenReturn("9.9.9.9");
+        ServerWebExchange exchange = exchangeWithNullMethod("/api/example/resource");
+
+        RateLimitTarget target = resolver.resolve(exchange, null);
+
+        assertThat(target.key()).isEqualTo("anonymous:9.9.9.9");
+    }
+
+    @Test
+    void ignoresAuthEndpointWhenMethodMissing() {
+        when(clientIpResolver.resolve(org.mockito.ArgumentMatchers.any())).thenReturn("9.9.9.9");
+        ServerWebExchange exchange = exchangeWithNullMethod("/api/v1/auth/login");
+
+        RateLimitTarget target = resolver.resolve(exchange, null);
+
+        assertThat(target.key()).isEqualTo("anonymous:9.9.9.9");
+    }
+
+    private static ServerWebExchange exchangeWithNullMethod(String path) {
+        ServerHttpRequest request = mock(ServerHttpRequest.class);
+        when(request.getPath()).thenReturn(org.springframework.http.server.RequestPath.parse(path, null));
+        when(request.getMethod()).thenReturn(null);
+        ServerWebExchange exchange = mock(ServerWebExchange.class);
+        when(exchange.getRequest()).thenReturn(request);
+        return exchange;
     }
 
     private static MockServerWebExchange exchange(HttpMethod method, String path) {

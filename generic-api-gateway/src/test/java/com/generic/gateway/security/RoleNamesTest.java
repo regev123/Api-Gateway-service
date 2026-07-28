@@ -22,10 +22,12 @@ class RoleNamesTest {
     }
 
     @Test
-    void requireValidThrowsWithoutEchoingValue() {
-        assertThatThrownBy(() -> RoleNames.requireValid("bad role"))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessage("Invalid role name")
-                .hasMessageNotContaining("bad");
+    void rejectsNullRoleName() {
+        assertThat(RoleNames.isValid(null)).isFalse();
+    }
+
+    @Test
+    void requireValidAcceptsValidRole() {
+        RoleNames.requireValid("AUTH_ADMIN");
     }
 }

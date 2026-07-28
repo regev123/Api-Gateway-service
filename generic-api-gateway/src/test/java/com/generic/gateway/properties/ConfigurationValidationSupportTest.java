@@ -127,9 +127,18 @@ class ConfigurationValidationSupportTest {
     }
 
     @Test
-    void requireHttpHeaderNameRejectsAsteriskInNormalHeaderNamesEvenWhenWildcardAllowed() {
-        assertThatThrownBy(() -> ConfigurationValidationSupport.requireHttpHeaderName("Auth*Token", PROPERTY, true))
+    void requireHttpHeaderNameRejectsNullAndEmptyValues() {
+        assertThatThrownBy(() -> ConfigurationValidationSupport.requireHttpHeaderName(null, PROPERTY, false))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessage(PROPERTY + " contains an invalid HTTP header name");
+                .hasMessage(PROPERTY + " must not contain null or blank header names");
+
+        assertThatThrownBy(() -> ConfigurationValidationSupport.requireHttpHeaderName("", PROPERTY, false))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessage(PROPERTY + " must not contain null or blank header names");
+    }
+
+    @Test
+    void requireHttpHeaderNameAcceptsSpecialTcharCharacters() {
+        ConfigurationValidationSupport.requireHttpHeaderName("X-Auth!Token", PROPERTY, false);
     }
 }

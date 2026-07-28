@@ -252,6 +252,43 @@ class GatewayExceptionMapperTest {
     }
 
     @Test
+    void mapsUnauthorizedResponseStatus() {
+        ResolvedError mapping = mapper.map(new ResponseStatusException(HttpStatus.UNAUTHORIZED, "secret"));
+
+        assertThat(mapping.status()).isEqualTo(HttpStatus.UNAUTHORIZED);
+        assertThat(mapping.code()).isEqualTo(CommonErrorCodes.UNAUTHORIZED);
+        assertThat(mapping.message()).isEqualTo(CommonErrorMessages.AUTHENTICATION_REQUIRED);
+    }
+
+    @Test
+    void mapsNotFoundConflictPayloadTooLargeAndServiceUnavailable() {
+        assertThat(mapper.map(new ResponseStatusException(HttpStatus.NOT_FOUND, "x")).code())
+                .isEqualTo(CommonErrorCodes.NOT_FOUND);
+        assertThat(mapper.map(new ResponseStatusException(HttpStatus.CONFLICT, "x")).code())
+                .isEqualTo(CommonErrorCodes.CONFLICT);
+        assertThat(mapper.map(new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "x")).code())
+                .isEqualTo(GatewayErrorCodes.REQUEST_BODY_TOO_LARGE);
+        assertThat(mapper.map(new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "x")).code())
+                .isEqualTo(CommonErrorCodes.SERVICE_UNAVAILABLE);
+    }
+
+    @Test
+    void mapsOtherClientAndServerErrorsUsingStatusName() {
+        ResolvedError mapping = mapper.map(new ResponseStatusException(HttpStatus.I_AM_A_TEAPOT, "x"));
+
+        assertThat(mapping.status()).isEqualTo(HttpStatus.I_AM_A_TEAPOT);
+        assertThat(mapping.code()).isEqualTo(HttpStatus.I_AM_A_TEAPOT.name());
+    }
+
+    @Test
+    void nonErrorStatusFallsBackToInternalError() {
+        ResolvedError mapping = mapper.map(new ResponseStatusException(HttpStatus.ACCEPTED, "x"));
+
+        assertThat(mapping.status()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        assertThat(mapping.code()).isEqualTo(CommonErrorCodes.INTERNAL_ERROR);
+    }
+
+    @Test
     void classifierFailureIsLoggedAndMappingContinuesSafely() {
         ResponseStatusException malformed = new ResponseStatusException(HttpStatus.BAD_REQUEST, "reason") {
             @Override

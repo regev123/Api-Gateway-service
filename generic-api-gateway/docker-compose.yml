@@ -1,5 +1,6 @@
 services:
   gateway:
+    profiles: ["app"]
     build: .
     env_file:
       - .env
@@ -24,6 +25,7 @@ services:
         condition: service_started
 
   auth-service:
+    profiles: ["auth", "app"]
     image: ${AUTH_SERVICE_IMAGE:-your-org/auth-service:latest}
     environment:
       JWT_SECRET: ${GATEWAY_JWT_SHARED_SECRET}

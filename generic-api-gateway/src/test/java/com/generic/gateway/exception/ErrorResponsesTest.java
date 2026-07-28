@@ -41,6 +41,55 @@ class ErrorResponsesTest {
     }
 
     @Test
+    void intStatusOverloadBuildsResponse() {
+        ErrorResponse response = ErrorResponses.of(404, CommonErrorCodes.NOT_FOUND, "missing", "/path");
+
+        assertThat(response.status()).isEqualTo(404);
+        assertThat(response.path()).isEqualTo("/path");
+    }
+
+    @Test
+    void httpStatusOverloadWithFieldErrorsBuildsResponseEntity() {
+        List<ErrorResponse.FieldErrorDetail> fields =
+                List.of(new ErrorResponse.FieldErrorDetail("field", "bad"));
+        ResponseEntity<ErrorResponse> entity = ErrorResponses.toResponse(
+                HttpStatus.BAD_REQUEST, CommonErrorCodes.VALIDATION_ERROR, "bad", "/path", fields);
+
+        assertThat(entity.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
+        assertThat(entity.getBody()).isNotNull();
+        assertThat(entity.getBody().fieldErrors()).hasSize(1);
+    }
+
+    @Test
+    void resolvedErrorHelpersBuildResponseAndEntity() {
+        ResolvedError resolved = ResolvedError.of(HttpStatus.BAD_GATEWAY, "BAD_GATEWAY", "failed");
+        ErrorResponse response = ErrorResponses.of(resolved, "/path");
+        ResponseEntity<ErrorResponse> entity = ErrorResponses.toResponse(resolved, "/path");
+
+        assertThat(response.code()).isEqualTo("BAD_GATEWAY");
+        assertThat(entity.getBody()).isNotNull();
+        assertThat(entity.getBody().message()).isEqualTo("failed");
+    }
+
+    @Test
+    void fromApiExceptionBuildsErrorResponse() {
+        ApiException ex = new ApiException(HttpStatus.CONFLICT, CommonErrorCodes.CONFLICT, "exists");
+        ErrorResponse response = ErrorResponses.from(ex, "/path");
+
+        assertThat(response.status()).isEqualTo(409);
+        assertThat(response.message()).isEqualTo("exists");
+    }
+
+    @Test
+    void toResponseFromHttpStatusBuildsEntity() {
+        ResponseEntity<ErrorResponse> entity =
+                ErrorResponses.toResponse(HttpStatus.NOT_FOUND, CommonErrorCodes.NOT_FOUND, "missing", "/path");
+
+        assertThat(entity.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        assertThat(entity.getBody()).isNotNull();
+    }
+
+    @Test
     void fieldErrorsAreCopied() {
         List<ErrorResponse.FieldErrorDetail> fields =
                 List.of(new ErrorResponse.FieldErrorDetail("email", "required"));

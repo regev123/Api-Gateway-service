@@ -25,6 +25,18 @@ class CorsCredentialsPolicyTest {
         assertThat(CorsCredentialsPolicy.allowsWildcardOriginWithCredentials(policy)).isFalse();
     }
 
+    @Test
+    void nullPolicyDoesNotAllowWildcardWithCredentials() {
+        assertThat(CorsCredentialsPolicy.allowsWildcardOriginWithCredentials(null)).isFalse();
+    }
+
+    @Test
+    void containsWildcardOriginIgnoresNullAndEmptyLists() {
+        assertThat(CorsCredentialsPolicy.containsWildcardOrigin(null)).isFalse();
+        assertThat(CorsCredentialsPolicy.containsWildcardOrigin(List.of())).isFalse();
+        assertThat(CorsCredentialsPolicy.containsWildcardOrigin(List.of(" https://app.example "))).isFalse();
+    }
+
     private static CorsOriginPolicy policy(boolean allowCredentials, List<String> origins) {
         return new CorsOriginPolicy() {
             @Override
