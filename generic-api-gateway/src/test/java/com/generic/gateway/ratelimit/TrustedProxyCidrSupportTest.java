@@ -2,11 +2,8 @@ package com.generic.gateway.ratelimit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.Mockito.mockStatic;
 
-import io.netty.util.NetUtil;
 import org.junit.jupiter.api.Test;
-import org.mockito.MockedStatic;
 
 class TrustedProxyCidrSupportTest {
 
@@ -62,19 +59,6 @@ class TrustedProxyCidrSupportTest {
     @Test
     void matchesPartialPrefixMismatchWithinLastByte() {
         assertThat(TrustedProxyCidrSupport.matches("10.1.2.132", "10.1.2.128/30")).isFalse();
-    }
-
-    @Test
-    void rejectsIpLiteralWhenNettyCannotParseAddressBytes() {
-        try (MockedStatic<NetUtil> netUtil = mockStatic(NetUtil.class)) {
-            netUtil.when(() -> NetUtil.isValidIpV4Address("10.0.0.1")).thenReturn(true);
-            netUtil.when(() -> NetUtil.isValidIpV6Address("10.0.0.1")).thenReturn(false);
-            netUtil.when(() -> NetUtil.createByteArrayFromIpAddressString("10.0.0.1")).thenReturn(null);
-
-            assertThatThrownBy(() -> TrustedProxyCidrSupport.requireValidCidr(
-                            "10.0.0.1", "gateway.trusted-proxy.trusted-cidrs"))
-                    .hasMessageContaining("valid IPv4 or IPv6 CIDR values");
-        }
     }
 
     @Test

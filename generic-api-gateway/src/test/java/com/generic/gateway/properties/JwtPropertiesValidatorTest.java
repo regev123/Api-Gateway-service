@@ -177,7 +177,7 @@ class JwtPropertiesValidatorTest {
     @Test
     void rejectsJwksUriWithInvalidSyntax() {
         GatewayProperties properties = validJwks();
-        properties.getSecurity().getJwt().setJwkSetUri("http://[::1");
+        properties.getSecurity().getJwt().setJwkSetUri("http://exa mple.com/jwks.json");
 
         assertThatThrownBy(() -> JwtPropertiesValidator.validate(properties))
                 .hasMessageContaining("gateway.security.jwt.jwk-set-uri must be a valid absolute HTTP or HTTPS URI");

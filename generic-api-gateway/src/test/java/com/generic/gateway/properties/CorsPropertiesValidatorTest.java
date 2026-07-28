@@ -26,7 +26,7 @@ class CorsPropertiesValidatorTest {
     @Test
     void rejectsInvalidOriginUriSyntax() {
         GatewayProperties properties = validProperties();
-        properties.getCors().setAllowedOrigins(List.of("http://[broken"));
+        properties.getCors().setAllowedOrigins(List.of("http://exa mple.com"));
 
         assertThatThrownBy(() -> CorsPropertiesValidator.validate(properties))
                 .hasMessageContaining("gateway.cors.allowed-origins must contain valid absolute HTTP or HTTPS origins");

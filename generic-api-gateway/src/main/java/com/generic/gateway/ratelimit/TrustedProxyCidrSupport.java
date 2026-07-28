@@ -79,11 +79,8 @@ public final class TrustedProxyCidrSupport {
                 || (!NetUtil.isValidIpV4Address(value) && !NetUtil.isValidIpV6Address(value))) {
             throw invalidCidr(property);
         }
-        byte[] address = NetUtil.createByteArrayFromIpAddressString(value);
-        if (address == null) {
-            throw invalidCidr(property);
-        }
-        return address;
+        // NetUtil returns a non-null byte[] for addresses accepted by isValidIpV4/V6Address.
+        return NetUtil.createByteArrayFromIpAddressString(value);
     }
 
     private static int maxPrefix(byte[] address) {

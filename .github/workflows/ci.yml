@@ -33,3 +33,29 @@ jobs:
         run: chmod +x mvnw && ./mvnw -B clean verify
         env:
           GATEWAY_JWT_SHARED_SECRET: 01234567890123456789012345678901
+
+      - name: Show uncovered JaCoCo lines on failure
+        if: failure()
+        run: |
+          if [ -f target/site/jacoco/jacoco.csv ]; then
+            python3 - <<'PY'
+          import csv
+          with open("target/site/jacoco/jacoco.csv", newline="") as f:
+              rows = list(csv.DictReader(f))
+          missed = [r for r in rows if int(r["LINE_MISSED"]) > 0]
+          if not missed:
+              print("No missed lines in jacoco.csv")
+          for r in sorted(missed, key=lambda r: -int(r["LINE_MISSED"])):
+              print(f"{r['PACKAGE']}.{r['CLASS']}: lines_missed={r['LINE_MISSED']} lines_covered={r['LINE_COVERED']}")
+          PY
+          else
+            echo "JaCoCo CSV not found"
+          fi
+
+      - name: Upload JaCoCo report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: generic-api-gateway/target/site/jacoco/
+          if-no-files-found: ignore
