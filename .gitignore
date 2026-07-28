@@ -1,5 +1,7 @@
 # Build output
 **/target/
+**/*.class
+generic-api-gateway/org/
 
 # IDE
 .idea/
