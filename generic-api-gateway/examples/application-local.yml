@@ -1,0 +1,50 @@
+spring:
+  cloud:
+    gateway:
+      routes:
+        - id: auth-service
+          uri: http://localhost:8081
+          predicates:
+            - Path=/api/v1/auth/**
+        - id: example-service
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/example/**
+
+gateway:
+  security:
+    jwt:
+      mode: HMAC
+      shared-secret: ${GATEWAY_JWT_SHARED_SECRET}
+      issuer: auth-service
+    public-endpoints:
+      - path: /api/v1/auth/login
+        methods: [POST]
+      - path: /api/v1/auth/register
+        methods: [POST]
+      - path: /api/v1/auth/refresh
+        methods: [POST]
+      - path: /api/v1/auth/logout
+        methods: [POST]
+      - path: /api/v1/auth/forgot-password
+        methods: [POST]
+      - path: /api/v1/auth/reset-password
+        methods: [POST]
+      - path: /api/v1/auth/validate
+        methods: [POST]
+      - path: /actuator/health
+        methods: [GET]
+      - path: /actuator/health/**
+        methods: [GET]
+      - path: /actuator/info
+        methods: [GET]
+    authorization-rules:
+      - path: /api/example/**
+        methods: [GET]
+        roles: [USER, AUTH_ADMIN]
+  cors:
+    # allow-credentials=true requires explicit origins; '*' is only valid when credentials are false.
+    allowed-origins:
+      - http://localhost:3000
+  rate-limit:
+    enabled: false

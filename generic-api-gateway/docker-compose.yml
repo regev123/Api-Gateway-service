@@ -1,0 +1,45 @@
+services:
+  gateway:
+    build: .
+    env_file:
+      - .env
+    environment:
+      GATEWAY_JWT_SHARED_SECRET: ${GATEWAY_JWT_SHARED_SECRET}
+      GATEWAY_JWT_ISSUER: ${GATEWAY_JWT_ISSUER:-auth-service}
+      AUTH_SERVICE_URL: ${AUTH_SERVICE_URL:-http://auth-service:8080}
+      EXAMPLE_SERVICE_URL: ${EXAMPLE_SERVICE_URL:-http://example-service-stub:8082}
+      SPRING_DATA_REDIS_HOST: ${SPRING_DATA_REDIS_HOST:-redis}
+      SPRING_DATA_REDIS_PORT: ${SPRING_DATA_REDIS_PORT:-6379}
+      SPRING_CONFIG_ADDITIONAL_LOCATION: optional:file:/app/config/application-docker.yml
+    volumes:
+      - ./examples/application.yml:/app/config/application-docker.yml:ro
+    ports:
+      - "8080:8080"
+    depends_on:
+      auth-service:
+        condition: service_started
+      example-service-stub:
+        condition: service_started
+      redis:
+        condition: service_started
+
+  auth-service:
+    image: ${AUTH_SERVICE_IMAGE:-your-org/auth-service:latest}
+    environment:
+      JWT_SECRET: ${GATEWAY_JWT_SHARED_SECRET}
+      JWT_ISSUER: ${GATEWAY_JWT_ISSUER:-auth-service}
+    ports:
+      - "8081:8080"
+
+  example-service-stub:
+    image: wiremock/wiremock:3.9.1
+    command: ["--port", "8082", "--global-response-templating"]
+    volumes:
+      - ./docker/wiremock:/home/wiremock
+    ports:
+      - "8082:8082"
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"

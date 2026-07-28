@@ -1,0 +1,79 @@
+spring:
+  cloud:
+    gateway:
+      default-filters:
+        - name: RequestSize
+          args:
+            maxSize: ${gateway.request.max-request-body-size}
+      routes:
+        - id: auth-service
+          uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+          predicates:
+            - Path=/api/v1/auth/**
+        - id: example-service
+          uri: ${EXAMPLE_SERVICE_URL:http://localhost:8082}
+          predicates:
+            - Path=/api/example/**
+        - id: admin-service
+          uri: ${ADMIN_SERVICE_URL:http://localhost:8083}
+          predicates:
+            - Path=/api/admin/**
+
+gateway:
+  security:
+    jwt:
+      mode: HMAC
+      shared-secret: ${GATEWAY_JWT_SHARED_SECRET}
+      issuer: ${GATEWAY_JWT_ISSUER:auth-service}
+    claims:
+      user-id: sub
+      email: email
+      roles: roles
+    public-endpoints:
+      - path: /api/v1/auth/login
+        methods: [POST]
+      - path: /api/v1/auth/register
+        methods: [POST]
+      - path: /api/v1/auth/refresh
+        methods: [POST]
+      - path: /api/v1/auth/logout
+        methods: [POST]
+      - path: /api/v1/auth/forgot-password
+        methods: [POST]
+      - path: /api/v1/auth/reset-password
+        methods: [POST]
+      - path: /api/v1/auth/validate
+        methods: [POST]
+      - path: /actuator/health
+        methods: [GET]
+      - path: /actuator/health/**
+        methods: [GET]
+      - path: /actuator/info
+        methods: [GET]
+    authorization-rules:
+      - path: /api/admin/**
+        methods: [GET, POST, PUT, PATCH, DELETE]
+        roles: [AUTH_ADMIN]
+      - path: /api/example/**
+        methods: [GET]
+        roles: [USER, AUTH_ADMIN]
+    no-store-paths:
+      - /api/v1/auth/**
+    response-headers:
+      hsts-enabled: false
+      hsts-max-age: 31536000
+      hsts-include-subdomains: true
+  cors:
+    # When allow-credentials is true, list explicit origins only (never '*').
+    allowed-origins:
+      - http://localhost:3000
+  identity:
+    forward-authorization-header: false
+  request:
+    max-request-body-size: ${GATEWAY_MAX_REQUEST_BODY_SIZE:10MB}
+  server:
+    max-initial-line-length: 8KB
+    max-header-size: 16KB
+  trusted-proxy:
+    trusted-cidrs:
+      - 10.0.0.0/8

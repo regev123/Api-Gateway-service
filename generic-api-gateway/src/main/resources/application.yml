@@ -1,0 +1,117 @@
+spring:
+  application:
+    name: generic-api-gateway
+  cloud:
+    gateway:
+      default-filters:
+        - name: RequestSize
+          args:
+            maxSize: ${gateway.request.max-request-body-size}
+      routes: []
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${MANAGEMENT_ENDPOINTS_WEB_EXPOSURE_INCLUDE:health,info}
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      show-details: when_authorized
+  health:
+    redis:
+      enabled: false
+
+gateway:
+  security:
+    jwt:
+      mode: HMAC
+      hmac-algorithm: ${GATEWAY_JWT_HMAC_ALGORITHM:HS256}
+      shared-secret: ${GATEWAY_JWT_SHARED_SECRET:}
+      issuer: ${GATEWAY_JWT_ISSUER:auth-service}
+      jwk-set-uri: ${GATEWAY_JWT_JWK_SET_URI:}
+      jws-algorithms: ${GATEWAY_JWT_JWS_ALGORITHMS:RS256}
+      jwk-set-connect-timeout: ${GATEWAY_JWT_JWK_SET_CONNECT_TIMEOUT:5s}
+      jwk-set-read-timeout: ${GATEWAY_JWT_JWK_SET_READ_TIMEOUT:5s}
+      audiences: ${GATEWAY_JWT_AUDIENCES:}
+      token-type-location: ${GATEWAY_JWT_TOKEN_TYPE_LOCATION:NONE}
+    claims:
+      user-id: sub
+      email: email
+      require-email: false
+      roles: roles
+    public-endpoints:
+      - path: /api/v1/auth/login
+        methods: [POST]
+      - path: /api/v1/auth/register
+        methods: [POST]
+      - path: /api/v1/auth/refresh
+        methods: [POST]
+      - path: /api/v1/auth/logout
+        methods: [POST]
+      - path: /api/v1/auth/forgot-password
+        methods: [POST]
+      - path: /api/v1/auth/reset-password
+        methods: [POST]
+      - path: /api/v1/auth/validate
+        methods: [POST]
+      - path: /actuator/health
+        methods: [GET]
+      - path: /actuator/health/**
+        methods: [GET]
+      - path: /actuator/info
+        methods: [GET]
+    authorization-rules: []
+    no-store-paths:
+      - /api/v1/auth/**
+    response-headers:
+      hsts-enabled: false
+      hsts-max-age: 31536000
+      hsts-include-subdomains: true
+  cors:
+    # allow-credentials=true forbids allowed-origins='*'; use explicit origins.
+    allowed-origins: ${GATEWAY_CORS_ALLOWED_ORIGINS:http://localhost:3000}
+    allowed-methods: ${GATEWAY_CORS_ALLOWED_METHODS:GET,POST,PUT,PATCH,DELETE,OPTIONS}
+    allowed-headers: ${GATEWAY_CORS_ALLOWED_HEADERS:*}
+    exposed-headers: X-Correlation-Id
+    allow-credentials: true
+  identity:
+    forward-authorization-header: false
+    # Mandatory X-Authenticated-* headers are always stripped in code. List additional internal headers here.
+    internal-headers: []
+  request:
+    max-request-body-size: ${GATEWAY_MAX_REQUEST_BODY_SIZE:10MB}
+  server:
+    max-initial-line-length: ${GATEWAY_SERVER_MAX_INITIAL_LINE_LENGTH:8KB}
+    max-header-size: ${GATEWAY_SERVER_MAX_HEADER_SIZE:16KB}
+  resilience:
+    connect-timeout: ${GATEWAY_CONNECT_TIMEOUT:5s}
+    response-timeout: ${GATEWAY_RESPONSE_TIMEOUT:10s}
+    circuit-breaker-enabled: true
+    retry-enabled: true
+    retry-attempts: 2
+    retry-backoff: 200ms
+    circuit-breaker-sliding-window-size: 20
+    circuit-breaker-minimum-number-of-calls: 5
+    circuit-breaker-failure-rate-threshold: 50
+    circuit-breaker-open-state-wait: 30s
+  rate-limit:
+    enabled: ${GATEWAY_RATE_LIMIT_ENABLED:false}
+    fail-closed: ${GATEWAY_RATE_LIMIT_FAIL_CLOSED:true}
+    auth-endpoints:
+      requests: 20
+      window: 1m
+    authenticated-users:
+      requests: 120
+      window: 1m
+    anonymous-clients:
+      requests: 60
+      window: 1m
+    routes: []
+  trusted-proxy:
+    trusted-cidrs: []
+
+logging:
+  level:
+    com.generic.gateway: INFO
