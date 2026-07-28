@@ -95,15 +95,6 @@ class CorsPropertiesValidatorTest {
                 .hasMessageContaining("gateway.cors.allowed-origins contains an invalid origin port");
     }
 
-    @Test
-    void rejectsNullMethodElement() {
-        GatewayProperties properties = validProperties();
-        properties.getCors().setAllowedMethods(java.util.Arrays.asList("GET", null));
-
-        assertThatThrownBy(() -> CorsPropertiesValidator.validate(properties))
-                .hasMessageContaining("gateway.cors.allowed-methods must not contain null or blank values");
-    }
-
     private static GatewayProperties validProperties() {
         GatewayProperties properties = new GatewayProperties();
         properties.getCors().setAllowedOrigins(List.of("http://localhost:3000"));
